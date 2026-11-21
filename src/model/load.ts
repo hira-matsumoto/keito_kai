@@ -1,3 +1,4 @@
+import { syncHeads } from './geometry';
 import { upgradeHistory } from './history';
 import { KINDS } from './kinds';
 import { upgradeOrder } from './lists';
@@ -94,7 +95,7 @@ export function readBoard(v: unknown): Doc | null {
     const { dims, rack, screen, flow, shared, sharedAt, ...rest } = n as typeof n & Record<'dims' | 'rack' | 'screen' | 'flow' | 'shared' | 'sharedAt', unknown>;
     return dims === undefined && rack === undefined && screen === undefined && flow === undefined && shared === undefined && sharedAt === undefined ? n : rest;
   });
-  return upgradeOrder(upgradeDoc(d));
+  return syncHeads(upgradeOrder(upgradeDoc(d)));
 }
 
 /**

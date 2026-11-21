@@ -7,7 +7,7 @@ import { ask, shortcuts, tell } from '../platform/io';
 import { type BoardKind, KINDS, kindOf } from './kinds';
 import { SEQUENCE_SAMPLE } from './sequence';
 import { BOARD_ID, readBoard } from './load';
-import { docBounds, nodeRect, snap } from './geometry';
+import { docBounds, nodeRect, snap, syncHeads } from './geometry';
 import { allIds, freshId, makeNode, randomId } from './presets';
 import { sampleBoards } from './sample';
 import { registerSignals } from './signals';
@@ -190,7 +190,7 @@ export const useStore = create<State>((set, get) => ({
     // along with it unseen.
     if (get().viewing) return;
     if (record) get().checkpoint();
-    set({ doc: fitLegends(pinComments(get().doc, doc)) });
+    set({ doc: fitLegends(pinComments(get().doc, syncHeads(doc))) });
   },
   mutate: (fn, record = true) => get().setDoc(fn(get().doc), record),
   updateNode: (id, patch, record = true) =>

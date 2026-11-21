@@ -15,19 +15,35 @@ export const DEVICE_SUB = { size: 9.5, line: 9.5 * 1.4 };
 export const deviceNameWidth = (d: DeviceNode): number => d.w - 12 - (d.venue ? 48 : 0);
 
 /** The maker and model, as the line under the name reads. */
-export const deviceSub = (d: DeviceNode): string => [d.maker, d.model].filter(Boolean).join(' ');
+export const deviceSub = (d: DeviceNode): string => (d.head === 'category' ? d.maker.trim() : [d.maker, d.model].filter(Boolean).join(' '));
+/** The category line over the name, when the board shows it. */
+export const deviceCat = (d: DeviceNode): string => (d.head === 'category' ? d.category.trim() : '');
+
+/** Every device takes the board's header style (Doc.deviceHead); unchanged devices keep their identity. */
+export function syncHeads<T extends { nodes: Node[]; deviceHead?: 'category' }>(doc: T): T {
+  const want = doc.deviceHead === 'category' ? 'category' : undefined;
+  let changed = false;
+  const nodes = doc.nodes.map((n) => {
+    if (n.type !== 'device' || n.head === want) return n;
+    changed = true;
+    const { head: _drop, ...rest } = n;
+    return (want ? { ...rest, head: want } : rest) as Node;
+  });
+  return changed ? { ...doc, nodes } : doc;
+}
 export const deviceSubWidth = (d: DeviceNode): number => d.w - 12;
 
 /** The lines a device's name and its maker / model line each run on to. */
-export function deviceHeadLines(d: DeviceNode): { name: number; sub: number } {
+export function deviceHeadLines(d: DeviceNode): { name: number; sub: number; cat: number } {
   const name = wrapName(d.text, deviceNameWidth(d), `700 ${DEVICE_NAME.size}px ${UI_FONT}`).length;
   const sub = deviceSub(d) ? wrapName(deviceSub(d), deviceSubWidth(d), `400 ${DEVICE_SUB.size}px ${UI_FONT}`).length : 1;
-  return { name: Math.max(1, name), sub: Math.max(1, sub) };
+  const cat = deviceCat(d) ? wrapName(deviceCat(d), deviceSubWidth(d), `400 ${DEVICE_SUB.size}px ${UI_FONT}`).length : 0;
+  return { name: Math.max(1, name), sub: Math.max(1, sub), cat };
 }
 
 export function deviceHead(d: DeviceNode): number {
   const lines = deviceHeadLines(d);
-  return DEV.head + (lines.name - 1) * DEVICE_NAME.line + (lines.sub - 1) * DEVICE_SUB.line;
+  return DEV.head + (lines.name - 1) * DEVICE_NAME.line + (lines.sub - 1) * DEVICE_SUB.line + lines.cat * DEVICE_SUB.line;
 }
 export const snap = (v: number): number => Math.round(v / GRID) * GRID;
 

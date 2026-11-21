@@ -1,5 +1,5 @@
 import { Document, isScalar, parse, visit } from 'yaml';
-import { docBounds, frameOf } from './geometry';
+import { docBounds, frameOf, syncHeads } from './geometry';
 import { autoLayout } from './layout';
 import { JUNCTION, freshId, makeEdge, parsePort, portBase, presetOf, presetPorts } from './presets';
 import { VIDEO_STANDARDS, currentSignal, customSignals, isBuiltInSignal, isSignal, registerSignals } from './signals';
@@ -17,6 +17,7 @@ title: 図のタイトル
 kind: system               # 任意。ボードの種類 system（システム図）/ software（ソフトウェア構成図）/ sequence / free
 project: 案件名            # 任意
 labelSize: 9               # 任意。線のラベルの文字サイズ（px、標準 10.5）
+deviceHead: category       # 任意。機材の表記を「種類（小）／名前／メーカー（小）」にする（型番は図に出さない）
 signals:                   # 任意。このボードだけの信号種別
   - { id: hdbt, label: HDBaseT, prefix: HDB, color: "#0d9488" }
 listOrder:                 # 任意。表の並びを手で決めたとき（equipment / cables / summary / network ごとに id の順）
@@ -154,6 +155,7 @@ export function toYaml(doc: Doc): string {
   put(out, 'project', doc.meta.project);
 
   if (doc.powerTags === false) out.powerTags = false;
+  if (doc.deviceHead) out.deviceHead = doc.deviceHead;
   if (doc.cableIdLabels === false) out.cableIdLabels = false;
   if (doc.lengthLabels === false) out.lengthLabels = false;
   if (doc.stackedLabels) out.stackedLabels = true;
@@ -670,6 +672,7 @@ function readYaml(src: string, prev: Doc, relayout: boolean): Doc {
     if (root[k] != null) meta[k] = str(root[k]);
   }
   const powerTags = typeof root.powerTags === 'boolean' ? root.powerTags : prev.powerTags;
+  const deviceHead = root.deviceHead === undefined ? prev.deviceHead : root.deviceHead === 'category' ? 'category' : undefined;
   // Per-board colours for signal types: `colors: { video: "#eab308" }`.
   // Leaving `colors` out keeps the board's current choices; `colors: {}` clears them.
   const picked = isObj(root.colors) ? Object.entries(root.colors).filter(([k, v]) => isSignal(k) && HEX.test(str(v))) : null;
@@ -682,5 +685,5 @@ function readYaml(src: string, prev: Doc, relayout: boolean): Doc {
   const was = new Map(prev.nodes.map((n, i) => [n.id, i]));
   const rank = (n: Node) => was.get(n.id) ?? (n.type === 'frame' ? -1 : Infinity);
   const ordered = [...frames, ...nodes].map((n, i) => ({ n, i })).sort((a, b) => rank(a.n) - rank(b.n) || a.i - b.i).map((x) => x.n);
-  return { version: 1, id: prev.id, kind, meta, nodes: ordered, edges, powerTags, signalColors, signals: signals?.length ? signals : undefined, cableIdLabels: typeof root.cableIdLabels === 'boolean' ? root.cableIdLabels : prev.cableIdLabels, lengthLabels: typeof root.lengthLabels === 'boolean' ? root.lengthLabels : prev.lengthLabels, stackedLabels: typeof root.stackedLabels === 'boolean' ? root.stackedLabels : prev.stackedLabels, protocolLabels: typeof root.protocolLabels === 'boolean' ? root.protocolLabels : prev.protocolLabels, hops: typeof root.hops === 'boolean' ? root.hops || undefined : prev.hops, labelSize: typeof root.labelSize === 'number' && root.labelSize > 0 ? root.labelSize : prev.labelSize, listOrder: readOrder(root.listOrder) ?? prev.listOrder, revisions: prev.revisions };
+  return syncHeads({ version: 1, id: prev.id, kind, meta, nodes: ordered, edges, powerTags, signalColors, signals: signals?.length ? signals : undefined, cableIdLabels: typeof root.cableIdLabels === 'boolean' ? root.cableIdLabels : prev.cableIdLabels, lengthLabels: typeof root.lengthLabels === 'boolean' ? root.lengthLabels : prev.lengthLabels, stackedLabels: typeof root.stackedLabels === 'boolean' ? root.stackedLabels : prev.stackedLabels, protocolLabels: typeof root.protocolLabels === 'boolean' ? root.protocolLabels : prev.protocolLabels, hops: typeof root.hops === 'boolean' ? root.hops || undefined : prev.hops, labelSize: typeof root.labelSize === 'number' && root.labelSize > 0 ? root.labelSize : prev.labelSize, listOrder: readOrder(root.listOrder) ?? prev.listOrder, revisions: prev.revisions , deviceHead });
 }

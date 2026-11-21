@@ -90,6 +90,7 @@ export function MetaPanel() {
   const stackLabels = useStore((s) => s.doc.stackedLabels === true);
   const protocolLabels = useStore((s) => s.doc.protocolLabels !== false);
   const hops = useStore((s) => s.doc.hops === true);
+  const catHead = useStore((s) => s.doc.deviceHead === 'category');
   const labelSize = useStore((s) => s.doc.labelSize ?? LABEL_SIZE);
   // A board-wide choice applies to every line: per-line exceptions for it are cleared.
   const boardLabel = (change: Partial<Doc>, clear: 'showLength' | 'stacked' | 'showProtocol') =>
@@ -116,6 +117,10 @@ export function MetaPanel() {
           </select>
         </label>
         <p className="hint">タイトルと案件名は、PDF・Excel の見出しに入ります。</p>
+        <label className="check">
+          <input type="checkbox" checked={catHead} onChange={(e) => useStore.getState().mutate((d) => ({ ...d, deviceHead: e.target.checked ? 'category' : undefined }))} />
+          機材の表記を「種類／名前／メーカー」にする
+        </label>
       </Section>
       <Section title="線とラベル" note="すべての線に適用">
         <label className="field">

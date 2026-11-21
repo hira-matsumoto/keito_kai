@@ -123,6 +123,8 @@ export interface DeviceNode extends Base, Shareable {
   host?: string;
   /** Read from boards saved before `Doc.listOrder`: the device's place in the equipment list. */
   listOrder?: number;
+  /** How the header reads: 'category' puts the category over the name and the maker alone under it. Mirrors Doc.deviceHead. */
+  head?: 'category';
 }
 /** `text` is the sequence source. Size is derived from the parsed diagram. */
 export interface SequenceNode extends Base {
@@ -309,6 +311,8 @@ export interface Doc {
   signalColors?: Record<string, string>;
   /** Show power cables as tags at both ends rather than lines (default on). */
   powerTags?: boolean;
+  /** Device headers read category / name / maker (small) on every device of the board. */
+  deviceHead?: 'category';
 }
 
 export const emptyMeta = (title = '無題のボード'): DocMeta => ({
