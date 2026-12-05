@@ -1,4 +1,5 @@
 import { pinComments } from './comments';
+import { emptyRack } from '../rack/model';
 import { fitLegends } from './legend';
 import { drawingOf, entryFor, fingerprint, thin } from './history';
 import { create } from 'zustand';
@@ -50,6 +51,7 @@ export function startBoard(kind: BoardKind, title: string, project: string): Doc
   const doc: Doc = { ...emptyDoc(title.trim() || KINDS[kind].label), kind: kind === 'system' ? undefined : kind };
   doc.meta.project = project.trim();
   if (kind === 'sequence') doc.nodes.push(makeNode('sequence', 0, 0, new Set(), SEQUENCE_SAMPLE));
+  if (kind === 'rack') doc.rack = emptyRack();
   return doc;
 }
 

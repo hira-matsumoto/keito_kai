@@ -14,7 +14,7 @@ import { PALETTE } from './signals';
 /** Schema reference shown in the editor and given to the AI. */
 export const DSL_GUIDE = `# keito YAML 書式
 title: 図のタイトル
-kind: system               # 任意。ボードの種類 system（システム図）/ software（ソフトウェア構成図）/ sequence / free
+kind: system               # 任意。ボードの種類 system（システム図）/ software（ソフトウェア構成図）/ sequence / rack（ラック図）/ free
 project: 案件名            # 任意
 labelSize: 9               # 任意。線のラベルの文字サイズ（px、標準 10.5）
 signals:                   # 任意。このボードだけの信号種別
@@ -163,6 +163,8 @@ export function toYaml(doc: Doc): string {
   if (doc.listOrder && Object.keys(doc.listOrder).length) out.listOrder = doc.listOrder;
   if (doc.signals?.length) out.signals = doc.signals.map((s) => ({ ...s }));
   if (doc.signalColors) out.colors = doc.signalColors;
+  // A rack board's rack goes as it is (its layout is made in the app, not written by hand).
+  if (doc.rack) out.rack = doc.rack;
 
   const frames = doc.nodes.filter((n) => n.type === 'frame');
   if (frames.length) {
@@ -682,5 +684,5 @@ function readYaml(src: string, prev: Doc, relayout: boolean): Doc {
   const was = new Map(prev.nodes.map((n, i) => [n.id, i]));
   const rank = (n: Node) => was.get(n.id) ?? (n.type === 'frame' ? -1 : Infinity);
   const ordered = [...frames, ...nodes].map((n, i) => ({ n, i })).sort((a, b) => rank(a.n) - rank(b.n) || a.i - b.i).map((x) => x.n);
-  return { version: 1, id: prev.id, kind, meta, nodes: ordered, edges, powerTags, signalColors, signals: signals?.length ? signals : undefined, cableIdLabels: typeof root.cableIdLabels === 'boolean' ? root.cableIdLabels : prev.cableIdLabels, lengthLabels: typeof root.lengthLabels === 'boolean' ? root.lengthLabels : prev.lengthLabels, stackedLabels: typeof root.stackedLabels === 'boolean' ? root.stackedLabels : prev.stackedLabels, protocolLabels: typeof root.protocolLabels === 'boolean' ? root.protocolLabels : prev.protocolLabels, hops: typeof root.hops === 'boolean' ? root.hops || undefined : prev.hops, labelSize: typeof root.labelSize === 'number' && root.labelSize > 0 ? root.labelSize : prev.labelSize, listOrder: readOrder(root.listOrder) ?? prev.listOrder, revisions: prev.revisions };
+  return { version: 1, id: prev.id, kind, meta, nodes: ordered, edges, powerTags, signalColors, signals: signals?.length ? signals : undefined, cableIdLabels: typeof root.cableIdLabels === 'boolean' ? root.cableIdLabels : prev.cableIdLabels, lengthLabels: typeof root.lengthLabels === 'boolean' ? root.lengthLabels : prev.lengthLabels, stackedLabels: typeof root.stackedLabels === 'boolean' ? root.stackedLabels : prev.stackedLabels, protocolLabels: typeof root.protocolLabels === 'boolean' ? root.protocolLabels : prev.protocolLabels, hops: typeof root.hops === 'boolean' ? root.hops || undefined : prev.hops, labelSize: typeof root.labelSize === 'number' && root.labelSize > 0 ? root.labelSize : prev.labelSize, listOrder: readOrder(root.listOrder) ?? prev.listOrder, revisions: prev.revisions, rack: isObj(root.rack) && Array.isArray((root.rack as { items?: unknown }).items) ? (root.rack as unknown as Doc['rack']) : prev.rack };
 }

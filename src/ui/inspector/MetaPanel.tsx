@@ -117,6 +117,9 @@ export function MetaPanel() {
         </label>
         <p className="hint">タイトルと案件名は、PDF・Excel の見出しに入ります。</p>
       </Section>
+      {/* A rack board draws no lines and holds no pictures: its own settings follow (see src/rack). */}
+      {kind.id !== 'rack' && (
+      <>
       <Section title="線とラベル" note="すべての線に適用">
         <label className="field">
           <span>ラベルの文字サイズ</span>
@@ -171,14 +174,18 @@ export function MetaPanel() {
         <p className="hint">線ごとに変えたいときは、その線を選んで右パネルで設定できます（ここで変えると、線ごとの設定は解除されます）。</p>
       </Section>
       <Underlays />
+      </>
+      )}
       </fieldset>
       {/* Its own per board: a name half typed for one board's state never lands on another's. */}
       <Revisions key={boardId} />
+      {kind.id !== 'rack' && (
       <p className="hint">
         <b>操作</b>
         <br />
         {shortcuts('ダブルクリック: 文字編集 ／ 辺の●やポートをドラッグ: 接続 ／ スクロール: 移動 ／ ⌘+スクロール: ズーム ／ Space+ドラッグ: パン')}
       </p>
+      )}
     </>
   );
 }

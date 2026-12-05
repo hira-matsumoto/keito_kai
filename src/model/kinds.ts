@@ -75,6 +75,18 @@ export const KINDS: Record<BoardKind, KindSpec> = {
     cableOptions: false,
     freePorts: false,
   },
+  rack: {
+    id: 'rack',
+    label: 'ラック図',
+    hint: '系統図の機材をラックにパズルみたいに並べて、正面図・側面図・機器表つきの図面にする',
+    tools: [],
+    library: null,
+    lines: () => false,
+    lists: [],
+    listsLabel: '',
+    cableOptions: false,
+    freePorts: false,
+  },
   free: {
     id: 'free',
     label: '自由ボード',
@@ -89,6 +101,6 @@ export const KINDS: Record<BoardKind, KindSpec> = {
   },
 };
 
-export const KIND_ORDER: BoardKind[] = ['system', 'software', 'sequence', 'free'];
+export const KIND_ORDER: BoardKind[] = ['system', 'software', 'sequence', 'rack', 'free'];
 
 export const kindOf = (doc: Pick<Doc, 'kind'>): KindSpec => KINDS[doc.kind ?? 'system'] ?? KINDS.system;

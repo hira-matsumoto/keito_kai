@@ -4,6 +4,8 @@ import { deviceTagRects } from '../model/badges';
 import { docBounds } from '../model/geometry';
 import { type Table, bands } from '../model/lists';
 import type { Doc, Rect } from '../model/types';
+import { PAGE, drawingSVG } from '../rack/drawing';
+import { rackOf } from '../rack/model';
 
 export interface Image {
   svg: string;
@@ -26,6 +28,8 @@ function pictureBounds(doc: Doc): Rect {
 
 /** The board as shown on screen, cropped to its content. */
 export function boardImage(doc: Doc, background: boolean, padding = 40): Image {
+  // A rack board is its drawing: one A4 sheet, already with its margins and white ground.
+  if (doc.kind === 'rack') return { svg: drawingSVG(rackOf(doc), { title: doc.meta.title }), w: PAGE.w, h: PAGE.h };
   const box = pictureBounds(doc);
   const w = Math.ceil(box.w + padding * 2);
   const h = Math.ceil(box.h + padding * 2);

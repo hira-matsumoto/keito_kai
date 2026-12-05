@@ -1,3 +1,5 @@
+import type { RackDoc } from '../rack/types';
+
 export type SignalId = string;
 export type PortSide = 'left' | 'right';
 export type ShapeKind = 'rect' | 'round' | 'diamond' | 'ellipse' | 'cloud';
@@ -273,7 +275,7 @@ export interface Doc {
   version: 1;
   id: string;
   /** What the board is (system, software, sequence, free; see kinds.ts); unset is a system board. */
-  kind?: 'system' | 'software' | 'sequence' | 'free';
+  kind?: 'system' | 'software' | 'sequence' | 'free' | 'rack';
   meta: DocMeta;
   nodes: Node[];
   edges: Edge[];
@@ -309,6 +311,8 @@ export interface Doc {
   signalColors?: Record<string, string>;
   /** Show power cables as tags at both ends rather than lines (default on). */
   powerTags?: boolean;
+  /** A rack board's rack: what is mounted where (see src/rack). Only on boards of kind 'rack'. */
+  rack?: RackDoc;
 }
 
 export const emptyMeta = (title = '無題のボード'): DocMeta => ({

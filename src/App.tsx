@@ -20,6 +20,7 @@ import { TopBar } from './ui/TopBar';
 import { kindOf } from './model/kinds';
 import { isUnderlay } from './model/geometry';
 import { SettingsPanel } from './ui/Settings';
+import { RackBoard } from './rack/RackBoard';
 
 /**
  * Copy on the board, and clear any picture left on the system clipboard so the next paste is this
@@ -239,6 +240,8 @@ export function App() {
   const docks = useStore((s) => s.docks);
   // A board with no lists (a sequence or free board) keeps no lists panel, even if it was left open.
   const hasLists = useStore((s) => kindOf(s.doc).lists.length > 0);
+  // A rack board has a screen of its own: the rack to arrange, in place of the canvas.
+  const rack = useStore((s) => s.doc.kind === 'rack');
   const ready = useStore((s) => s.ready);
   const [side, growSide] = usePaneSize('inspectorWidth', 270, 220, () => Math.max(220, window.innerWidth - 420));
   const [lists, growLists] = usePaneSize('listsHeight', 260, 110, () => Math.max(110, window.innerHeight - 220));
@@ -248,7 +251,12 @@ export function App() {
     <div className="app" style={{ '--side': `${side}px`, '--lists': `${lists}px` } as CSSProperties}>
       <TopBar />
       <BoardTabs />
-      {/* With the lists open below, the library and the comments stop above them. */}
+      {rack ? (
+        <div className="main">
+          <RackBoard notice={<Notice />} />
+        </div>
+      ) : (
+      /* With the lists open below, the library and the comments stop above them. */
       <div className={`main${docks.lists && hasLists ? ' with-lists' : ''}`}>
         <Toolbar />
         <div className="stage">
@@ -263,6 +271,7 @@ export function App() {
         <Splitter axis="x" onDrag={(d) => growSide(-d)} />
         <Inspector />
       </div>
+      )}
       {panel === 'export' && <ExportPanel />}
       {panel === 'settings' && <SettingsPanel />}
       {panel === 'boards' && <BoardsPanel />}
