@@ -13,6 +13,7 @@ import {
   U,
   ZONES,
   baseOf,
+  displayNames,
   entryFrom,
   findEntry,
   firstOfNumber,
@@ -286,6 +287,7 @@ function RackEditor({ r, sel, onSelect, place }: { r: RackDoc; sel: string | nul
   const pw = Math.max(200, Math.min(380, width - 40));
   const ES = pw / 482.6;
   const nums = numbers(r);
+  const dn = displayNames(r);
   const first = firstOfNumber(r, nums);
   const bad = new Set(issues(r).map((x) => x[0]));
   const fu = floorU(r);
@@ -466,7 +468,7 @@ function RackEditor({ r, sel, onSelect, place }: { r: RackDoc; sel: string | nul
                 <>
                   {nums[it.id] ? <span className="no">{nums[it.id]}</span> : null}
                   <span className="nm">
-                    {it.name}
+                    {dn[it.id] ?? it.name}
                     {it.h > 1 ? <br /> : ' '}
                     <span className="md">{it.model}</span>
                   </span>

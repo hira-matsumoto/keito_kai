@@ -1,6 +1,6 @@
 import { RACK_ART } from './art';
 import { PANEL, UMM } from './catalog';
-import { U, hwU, numbers, order, rackItems, shelfLayout } from './model';
+import { U, circNum, displayNames, hwU, numbers, order, rackItems, shelfLayout } from './model';
 import type { RackDoc, RackEntry } from './types';
 
 /*
@@ -376,15 +376,16 @@ export function drawingSVG(r: RackDoc, meta: DrawingMeta, prefix = 'rd'): string
   // ---- 機器表 ----
   // 同じ番号（同じ段）の行は、名前の順（①②③ …）に並べる。
   const rows: (string | number)[][] = [];
+  const dn = displayNames(r);
   const numbered = order(r).filter((e) => e.it.numbered).map((e) => e.it);
   const firstAt = new Map<number, number>();
   numbered.forEach((it, i) => firstAt.has(nums[it.id]) || firstAt.set(nums[it.id], i));
-  const sorted = [...numbered].sort((a, b) => firstAt.get(nums[a.id])! - firstAt.get(nums[b.id])! || (a.kind === 'shelf' ? -1 : b.kind === 'shelf' ? 1 : 0) || a.name.localeCompare(b.name, 'ja', { numeric: true }));
+  const sorted = [...numbered].sort((a, b) => firstAt.get(nums[a.id])! - firstAt.get(nums[b.id])! || (a.kind === 'shelf' ? -1 : b.kind === 'shelf' ? 1 : 0) || circNum(dn[a.id] ?? a.name).localeCompare(circNum(dn[b.id] ?? b.name), 'ja', { numeric: true }));
   const shown = new Set<number>();
   for (const it of sorted) {
     const no = shown.has(nums[it.id]) ? '' : nums[it.id];
     shown.add(nums[it.id]);
-    rows.push([no, it.name, it.model, it.kind === 'shelf' ? '' : `${Math.round(it.w)}×${Math.round(it.hh)}×${Math.round(it.d)}`, 1]);
+    rows.push([no, dn[it.id] ?? it.name, it.model, it.kind === 'shelf' ? '' : `${Math.round(it.w)}×${Math.round(it.hh)}×${Math.round(it.d)}`, 1]);
   }
   // 表：型番も名前も省略せず全部出す。列の幅は中身の長さで配分し、入りきらない文字は行の中で折り返す（その行だけ高くなる）。
   const dimOn = !!r.dim;
@@ -441,10 +442,25 @@ export function drawingSVG(r: RackDoc, meta: DrawingMeta, prefix = 'rd'): string
   // 文字の大きさは、全部の行が用紙に収まる中でいちばん大きく（10〜6.5px）。
   let fs = 10;
   let lay: string[][][] = [];
+  const layout = (cw: number[], f: number) => rows.map((rw) => rw.map((v, i) => (i === 0 || i === 4 || !cw[i] ? [String(v ?? '')] : wrap(v, cw[i] - 6, f))));
+  const count = (l: string[][][]) => l.reduce((a, rw) => a + Math.max(...rw.map((c) => c.length)), 0);
+  const prop = cols[1];
   for (; fs >= 6.5; fs -= 0.25) {
-    lay = rows.map((rw) => rw.map((v, i) => (i === 0 || i === 4 || !cols[i] ? [String(v ?? '')] : wrap(v, cols[i] - 6, fs))));
-    const lines = lay.reduce((a, rw) => a + Math.max(...rw.map((c) => c.length)), 0);
-    if ((lines + 1) * fs * 1.3 <= avail) break;
+    // 列の分け方は、折り返しの行がいちばん少なくなるものを選ぶ（同じなら中身の長さの比に近いもの）。
+    let best: { c: number; dev: number; cw: number[]; l: string[][][] } | null = null;
+    for (let k = 0; k <= 12; k++) {
+      const cw = [...cols];
+      const rest = dimOn ? flex - cols[3] : flex;
+      cw[1] = rest * (dimOn ? 0.3 + (k * 0.4) / 12 : 0.28 + (k * 0.44) / 12);
+      cw[2] = rest - cw[1];
+      const l = layout(cw, fs);
+      const c = count(l);
+      const dev = Math.abs(cw[1] - prop);
+      if (!best || c < best.c || (c === best.c && dev < best.dev)) best = { c, dev, cw, l };
+    }
+    cols.splice(0, cols.length, ...best!.cw);
+    lay = best!.l;
+    if ((best!.c + 1) * fs * 1.3 <= avail) break;
   }
   fs = Math.max(6.5, fs);
   const lh = Math.min(14, fs * 1.3);

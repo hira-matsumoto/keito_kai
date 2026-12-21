@@ -9,6 +9,8 @@ import type { RackDoc, RackEntry, RackZone } from './types';
  * うまくいかないときは、その理由を文字で返す（書き換えずに）。
  */
 
+const CIRC = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳';
+
 export const ZONES: Record<Exclude<RackZone, 'rack'>, string> = { top: '天板の上', side: 'ラック側面', floor: '床置き（ラックの足元）' };
 
 export const emptyRack = (): RackDoc => ({ frame: { ...DEFAULT_FRAME }, items: [] });
@@ -141,6 +143,29 @@ export function firstOfNumber(r: RackDoc, nums: Record<string, number>): Set<str
   return f;
 }
 
+/** ①〜⑳ を数字にして並べ替えに使う（⑩ が ⑦ より前に来ないように）。 */
+export const circNum = (t: string): string => t.replace(/[①-⑳]/g, (c) => String(CIRC.indexOf(c) + 1).padStart(2, '0'));
+
+/** 表に出す名前：同じ機材（名前も型番も同じ）が 2 台以上あれば、表の順に（①）（②）… を付けて区別する（名前そのものは変えない）。 */
+export function displayNames(r: RackDoc): Record<string, string> {
+  const list = order(r)
+    .filter((e) => e.it.numbered)
+    .map((e) => e.it);
+  const key = (it: RackEntry) => `${it.name}|${it.model}`;
+  const cnt: Record<string, number> = {};
+  const idx: Record<string, number> = {};
+  const m: Record<string, string> = {};
+  for (const it of list) cnt[key(it)] = (cnt[key(it)] ?? 0) + 1;
+  for (const it of list) {
+    const k = key(it);
+    if (cnt[k] > 1 && !/[①-⑳]）?$/.test(it.name)) {
+      idx[k] = (idx[k] ?? -1) + 1;
+      m[it.id] = `${it.name}（${CIRC[idx[k]] ?? idx[k] + 1}）`;
+    } else m[it.id] = it.name;
+  }
+  return m;
+}
+
 /** 収まりチェック：[機材の id（全体のことなら null）, 言葉]。 */
 export function issues(r: RackDoc): [string | null, string][] {
   const out: [string | null, string][] = [];
@@ -171,7 +196,6 @@ export function issues(r: RackDoc): [string | null, string][] {
 
 /* ---------- 系統図の機材 ---------- */
 
-const CIRC = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳';
 
 /** 系統図の機材 1 台。key で置いた機材（RackEntry.dev）とつながる。 */
 export interface RackUnit {

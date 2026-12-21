@@ -106,6 +106,18 @@ describe('rack board', () => {
     expect(svg).toContain('Long');
   });
 
+  it('tells the same devices apart with ①②… in the table', () => {
+    const r = emptyRack();
+    for (let i = 0; i < 3; i++) {
+      const g = entryFrom(r, { acc: acc('g1') });
+      g.name = 'Power Conditioner';
+      g.model = 'TASCAM AV-P2803';
+      placeNew(r, g, null);
+    }
+    const svg = drawingSVG(r, { title: 't' });
+    for (const c of ['①', '②', '③']) expect(svg).toContain(`Power Conditioner（${c}）`);
+  });
+
   it('exports the drawing as the board picture', () => {
     const doc: Doc = { ...blank(), kind: 'rack', rack: emptyRack() };
     const img = boardImage(doc, true);
