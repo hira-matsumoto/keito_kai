@@ -386,55 +386,108 @@ export function drawingSVG(r: RackDoc, meta: DrawingMeta, prefix = 'rd'): string
     shown.add(nums[it.id]);
     rows.push([no, it.name, it.model, it.kind === 'shelf' ? '' : `${Math.round(it.w)}×${Math.round(it.hh)}×${Math.round(it.d)}`, 1]);
   }
+  // 表：型番も名前も省略せず全部出す。列の幅は中身の長さで配分し、入りきらない文字は行の中で折り返す（その行だけ高くなる）。
   const dimOn = !!r.dim;
   const tw = PW - 18 - tx;
-  let cols = dimOn ? [24, 0.36, 0.38, 0.26, 28] : [24, 0.47, 0.53, 0, 28];
-  const flex = tw - cols[0] - cols[4];
-  cols = cols.map((c, i) => (i === 0 || i === 4 ? c : c * flex));
-  const ty = Math.max(70, yTop - 10);
-  const rh = Math.max(9, Math.min(14, (PH - 60 - ty) / (rows.length + 1)));
-  const fs = Math.max(7.5, Math.min(10, rh * 0.74));
-  const clip = (v: unknown, wpx: number) => {
-    const t = String(v ?? '');
-    const lim = Math.floor(wpx / (fs * 0.56));
-    let cnt = 0;
-    let out = '';
-    for (const ch of t) {
-      cnt += ch.charCodeAt(0) > 255 ? 1.8 : 1;
-      if (cnt > lim) return out + '…';
-      out += ch;
-    }
-    return out;
+  const HEAD = ['No', '機器名', '型番', '寸法 W×H×D', '数量'];
+  /** 文字の幅の見積もり（文字の大きさ 1 あたり）：全角 1、英大文字・数字 0.66、ほか 0.56。 */
+  const em = (t: unknown): number => {
+    let w = 0;
+    for (const ch of String(t ?? '')) w += ch.charCodeAt(0) > 255 ? 1 : /[A-Z0-9]/.test(ch) ? 0.66 : 0.56;
+    return w;
   };
+  const flexIdx = dimOn ? [1, 2, 3] : [1, 2];
+  const flex = tw - 24 - 28;
+  const need = flexIdx.map((i) => Math.max(em(HEAD[i]), ...rows.map((rw) => em(rw[i]))) + 0.8);
+  const tot = need.reduce((a, b) => a + b, 0);
+  const lo = dimOn ? 0.2 : 0.32;
+  const hi = dimOn ? 0.5 : 0.68;
+  let share = need.map((v) => Math.min(hi, Math.max(lo, v / tot)));
+  const ssum = share.reduce((a, b) => a + b, 0);
+  share = share.map((v) => v / ssum);
+  const cols = [24, 0, 0, 0, 28];
+  flexIdx.forEach((i, k) => (cols[i] = share[k] * flex));
+  const ty = Math.max(70, yTop - 10);
+  const avail = PH - 40 - ty - 14;
+  /** 列の幅に収まるように折り返す（空白・／・中黒のあとで。長い語は文字の途中でも）。 */
+  const wrap = (t: unknown, wpx: number, f: number): string[] => {
+    const max = wpx / (f * 1.06);
+    const lines: string[] = [];
+    let cur = '';
+    for (const w of String(t ?? '').split(/(?<=[\s/・])/)) {
+      if (em(cur + w) <= max) {
+        cur += w;
+        continue;
+      }
+      if (cur.trim()) {
+        lines.push(cur.trimEnd());
+        cur = '';
+      }
+      if (em(w) <= max) {
+        cur = w.trimStart();
+        continue;
+      }
+      for (const ch of w) {
+        if (em(cur + ch) > max && cur) {
+          lines.push(cur);
+          cur = '';
+        }
+        cur += ch;
+      }
+    }
+    if (cur.trim() || !lines.length) lines.push(cur.trimEnd());
+    return lines;
+  };
+  // 文字の大きさは、全部の行が用紙に収まる中でいちばん大きく（10〜6.5px）。
+  let fs = 10;
+  let lay: string[][][] = [];
+  for (; fs >= 6.5; fs -= 0.25) {
+    lay = rows.map((rw) => rw.map((v, i) => (i === 0 || i === 4 || !cols[i] ? [String(v ?? '')] : wrap(v, cols[i] - 6, fs))));
+    const lines = lay.reduce((a, rw) => a + Math.max(...rw.map((c) => c.length)), 0);
+    if ((lines + 1) * fs * 1.3 <= avail) break;
+  }
+  fs = Math.max(6.5, fs);
+  const lh = Math.min(14, fs * 1.3);
+  const rhs = lay.map((rw) => Math.max(...rw.map((c) => c.length)) * lh);
+  const tH = lh + rhs.reduce((a, b) => a + b, 0);
+  const rowY: number[] = [];
+  {
+    let y = ty + lh;
+    for (const h of rhs) {
+      rowY.push(y);
+      y += h;
+    }
+  }
   if (meta.title) o.push(T(tx, ty - 18, meta.title, 14, 'start', 'font-weight="700"'));
-  o.push(`<g stroke="#000" stroke-width="0.8" fill="none">${R(tx, ty, tw, rh * (rows.length + 1), 'stroke-width="1.1"')}`);
+  o.push(`<g stroke="#000" stroke-width="0.8" fill="none">${R(tx, ty, tw, tH, 'stroke-width="1.1"')}${L(tx, ty + lh, tx + tw, ty + lh, 'stroke-width="0.9"')}`);
   // 同じ番号の行は No 欄の線を引かない
-  for (let i = 1; i <= rows.length; i++) o.push(L(i >= 2 && rows[i - 1][0] === '' ? tx + cols[0] : tx, ty + rh * i, tx + tw, ty + rh * i, i === 1 ? 'stroke-width="0.9"' : ''));
+  for (let j = 1; j < rows.length; j++) o.push(L(rows[j][0] === '' ? tx + cols[0] : tx, rowY[j], tx + tw, rowY[j]));
   let ax = tx;
   cols.slice(0, -1).forEach((c) => {
     ax += c;
-    if (c > 0) o.push(L(ax, ty, ax, ty + rh * (rows.length + 1)));
+    if (c > 0) o.push(L(ax, ty, ax, ty + tH));
   });
   o.push('</g><g>');
   ax = tx;
-  ['No', '機器名', '型番', '寸法 W×H×D', '数量'].forEach((h, i) => {
-    if (cols[i] > 0) o.push(T(ax + 3, ty + rh / 2, h, fs, 'start', 'font-weight="700"'));
+  HEAD.forEach((h, i) => {
+    if (cols[i] > 0) o.push(T(ax + 3, ty + lh / 2, h, fs, 'start', 'font-weight="700"'));
     ax += cols[i];
   });
-  rows.forEach((rw, j) => {
-    const yy = ty + rh * (j + 1.5);
+  lay.forEach((rw, j) => {
     ax = tx;
-    rw.forEach((v, i) => {
+    const n = Math.max(...rw.map((c) => c.length));
+    rw.forEach((ls, i) => {
       if (cols[i] > 0) {
         const right = i === 0 || i === 4;
-        o.push(T(right ? ax + cols[i] - 3 : ax + 3, yy, right ? v : clip(v, cols[i] - 6), fs, right ? 'end' : 'start'));
+        const y0 = rowY[j] + ((n - ls.length) * lh) / 2 + lh / 2;
+        ls.forEach((t, k) => o.push(T(right ? ax + cols[i] - 3 : ax + 3, y0 + k * lh, t, fs, right ? 'end' : 'start')));
       }
       ax += cols[i];
     });
   });
   o.push('</g>');
   const unk = [...new Set(order(r).filter((e) => e.it.numbered && e.it.unk).map((e) => nums[e.it.id]))];
-  if (unk.length) o.push(T(tx, ty + rh * (rows.length + 1) + 12, `※ ${unk.join('・')} は寸法未確認（仮の値で作図）`, 8.5));
+  if (unk.length) o.push(T(tx, ty + tH + 12, `※ ${unk.join('・')} は寸法未確認（仮の値で作図）`, 8.5));
   if (r.tb) {
     const bw = 300;
     const bh = 54;

@@ -54,7 +54,7 @@ describe('rack board', () => {
     const nums = numbers(r);
     const shelf = r.items.find((i) => i.kind === 'shelf')!;
     expect(new Set(shelf.contents!.map((c) => nums[c.id])).size).toBe(1);
-    expect(drawingSVG(r, { title: 't' })).toContain('Disc Recorder（①）');
+    expect(drawingSVG(r, { title: 't' })).toContain('Recorder（①）');
   });
 
   it('keeps the rack units above a floor-standing UPS free', () => {
@@ -91,6 +91,19 @@ describe('rack board', () => {
     const next = syncNames(r, rackUnits([renamed]))!;
     expect(next.items[0].name).toBe('Crossover（LPF）');
     expect(syncNames(next, rackUnits([renamed]))).toBeNull();
+  });
+
+  it('writes every model number in full in the table, folding long ones', () => {
+    const r = emptyRack();
+    const units = rackUnits([system()]);
+    for (const u of units) placeNew(r, entryFrom(r, { unit: u }), null, 'shtx');
+    const box = entryFrom(r, { acc: acc('gb') });
+    box.model = 'Blackmagic Design Mini Converter SDI Distribution 4K Extra Long Model Name';
+    placeNew(r, box, { zone: 'side' });
+    const svg = drawingSVG(r, { title: 't' });
+    expect(svg).not.toContain('…');
+    expect(svg).toContain('Blackmagic');
+    expect(svg).toContain('Long');
   });
 
   it('exports the drawing as the board picture', () => {
