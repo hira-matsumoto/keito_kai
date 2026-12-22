@@ -193,7 +193,7 @@ export function issues(r: RackDoc): [string | null, string][] {
           out.push([
             c.id,
             (base ? `${c.name}：${base.name}の上に重ねると高さ${Math.round(z + c.hh)}mmで、${shelfName(it)}（約${Math.floor(shelfClear(it))}mm）に入らへん` : `${c.name}：高さ${c.hh}mmが${shelfName(it)}（約${Math.floor(shelfClear(it))}mm）に入らへん`) +
-              `。すぐ上の${Math.ceil((z + c.hh - shelfClear(it)) / UMM)}Uが空いてたら、はみ出してもOKにしてるで`,
+              (it.slide ? '（スライド棚の上の1Uは引き出し用やから、はみ出しはあかん）' : `。すぐ上の${Math.ceil((z + c.hh - shelfClear(it)) / UMM)}Uが空いてたら、はみ出してもOKにしてるで`),
           ]);
         if (!it.direct && c.d > n0(it.sd, 350)) out.push([c.id, `${c.name}：奥行${c.d}mmが棚の奥行${it.sd}mmからはみ出す`]);
       }
