@@ -106,6 +106,8 @@ export function rackFront(art: ArtSet, it: RackEntry, x: number, y: number, w: n
 
 /** 置くだけの機材の正面（x, yb は左下、w・h は px）。 */
 export function boxFront(art: ArtSet, it: RackEntry, x: number, yb: number, w: number, h: number): string {
+  // 横倒し：元の向き（幅 h・高さ w）で描いて 90 度回す。
+  if (it.rot) return `<g transform="translate(${f2(x + w)},${f2(yb - h)}) rotate(90)">${boxFront(art, { ...it, rot: undefined }, 0, w, h, w)}</g>`;
   if (it.art && RACK_ART[it.art]) return art.use(it.art, x, yb - h, w, h);
   const y = yb - h;
   const o: string[] = [];

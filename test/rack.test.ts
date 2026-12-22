@@ -146,6 +146,17 @@ describe('rack board', () => {
     expect([sh.u, sh.h, sh.slide]).toEqual([9, 1, undefined]);
   });
 
+  it('draws a box laid on its side turned by 90 degrees', () => {
+    const r = emptyRack();
+    const sh = entryFrom(r, { acc: acc('sh2') });
+    placeNew(r, sh, { u: 10 });
+    const box = entryFrom(r, { acc: acc('gb') });
+    Object.assign(box, { w: 38, hh: 80, rot: 90 });
+    placeNew(r, box, { shelf: sh.id });
+    expect(issues(r)).toEqual([]);
+    expect(drawingSVG(r, { title: 't' })).toContain('rotate(90)');
+  });
+
   it('keeps 1U free above a slide shelf', () => {
     const r = emptyRack();
     const sh = entryFrom(r, { acc: acc('shs1') });

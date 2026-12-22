@@ -30,6 +30,8 @@ export interface RackEntry {
   unk: boolean;
   /** 正面図（RACK_ART のキー）。 */
   art?: string;
+  /** 横倒し（90 度回転）：w と hh は回したあとの幅・高さ。正面図は元の向きの絵を回して描く。 */
+  rot?: 90;
   /** 正面の向きを選べる機材の、どの面か（catalog の faces の番号）。 */
   face?: number;
   /** 系統図の機材のどの 1 台か（rackUnits のキー）。系統図にない物（棚板・パネル）は持たない。 */

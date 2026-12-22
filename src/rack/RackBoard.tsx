@@ -684,6 +684,22 @@ function EntryPanel({ r, it, parent, onSelect }: { r: RackDoc; it: RackEntry; pa
             </select>
           </label>
           <TextField label="図の中に書く文字" value={it.label} placeholder="例：GT-BE98" onCommit={(v) => set((e) => (e.label = v), true)} />
+          {it.kind === 'box' && (
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={!!it.rot}
+                onChange={(e) =>
+                  set((x) => {
+                    [x.w, x.hh] = [x.hh, x.w];
+                    if (e.target.checked) x.rot = 90;
+                    else delete x.rot;
+                  })
+                }
+              />{' '}
+              横倒し（90度回転：幅と高さを入れ替え）
+            </label>
+          )}
           <label className="check">
             <input type="checkbox" checked={it.unk} onChange={(e) => set((x) => (x.unk = e.target.checked), true)} /> 寸法は仮（未確認）
           </label>
