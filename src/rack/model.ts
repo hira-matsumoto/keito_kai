@@ -166,6 +166,19 @@ export function displayNames(r: RackDoc): Record<string, string> {
   return m;
 }
 
+/**
+ * 棚に載る高さ：棚の高さを超えても、すぐ上の U が空いていれば問題なし（はみ出す分だけ上を使う）。
+ * スライド棚の上の 1U は引き出し用、直置きは土台の機材がすぐ下にあるので、はみ出しは不可。
+ */
+export function roomAbove(r: RackDoc, sh: RackEntry, need: number): boolean {
+  const over = need - shelfClear(sh);
+  if (over <= 0) return true;
+  if (sh.slide || sh.direct) return false;
+  const extra = Math.ceil(over / UMM);
+  const u0 = sh.u + sh.h;
+  return u0 + extra - 1 <= U(r) && fits(r, u0, extra, sh.id);
+}
+
 /** 収まりチェック：[機材の id（全体のことなら null）, 言葉]。 */
 export function issues(r: RackDoc): [string | null, string][] {
   const out: [string | null, string][] = [];
@@ -176,8 +189,12 @@ export function issues(r: RackDoc): [string | null, string][] {
     if (it.kind === 'shelf') {
       if (usedW(it) > INNER) out.push([it.id, `${it.u}Uの棚：横幅が足りへん（${Math.round(usedW(it))}mm／使えるのは約${INNER}mm）`]);
       for (const { c, z, base } of shelfLayout(it)) {
-        if (z + c.hh > shelfClear(it))
-          out.push([c.id, base ? `${c.name}：${base.name}の上に重ねると高さ${Math.round(z + c.hh)}mmで、${shelfName(it)}（約${Math.floor(shelfClear(it))}mm）に入らへん` : `${c.name}：高さ${c.hh}mmが${shelfName(it)}（約${Math.floor(shelfClear(it))}mm）に入らへん`]);
+        if (!roomAbove(r, it, z + c.hh))
+          out.push([
+            c.id,
+            (base ? `${c.name}：${base.name}の上に重ねると高さ${Math.round(z + c.hh)}mmで、${shelfName(it)}（約${Math.floor(shelfClear(it))}mm）に入らへん` : `${c.name}：高さ${c.hh}mmが${shelfName(it)}（約${Math.floor(shelfClear(it))}mm）に入らへん`) +
+              `。すぐ上の${Math.ceil((z + c.hh - shelfClear(it)) / UMM)}Uが空いてたら、はみ出してもOKにしてるで`,
+          ]);
         if (!it.direct && c.d > n0(it.sd, 350)) out.push([c.id, `${c.name}：奥行${c.d}mmが棚の奥行${it.sd}mmからはみ出す`]);
       }
       if (!it.direct && RF + n0(it.sd, 350) > D) out.push([it.id, `${it.u}Uの棚：棚の奥行がラックの奥行を超えてる`]);

@@ -118,6 +118,18 @@ describe('rack board', () => {
     for (const c of ['①', '②', '③']) expect(svg).toContain(`Power Conditioner（${c}）`);
   });
 
+  it('lets a box stand out of a 1U shelf when the unit above is free', () => {
+    const r = emptyRack();
+    const sh = entryFrom(r, { acc: acc('sh1') });
+    placeNew(r, sh, { u: 10 });
+    const box = entryFrom(r, { acc: acc('gb') });
+    box.hh = 44.2;
+    placeNew(r, box, { shelf: sh.id });
+    expect(issues(r)).toEqual([]);
+    placeNew(r, entryFrom(r, { acc: acc('b1') }), { u: 11 });
+    expect(issues(r).map((x) => x[0])).toContain(box.id);
+  });
+
   it('keeps 1U free above a slide shelf', () => {
     const r = emptyRack();
     const sh = entryFrom(r, { acc: acc('shs1') });
