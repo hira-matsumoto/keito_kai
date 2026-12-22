@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { boardImage } from '../src/export/exporters';
 import { drawingSVG } from '../src/rack/drawing';
-import { emptyRack, entryFrom, findEntry, setSlide, shelfClear, fits, floorU, issues, moveEntry, needU, numbers, placeNew, rackNeeds, rackUnits, removeEntry, syncNames } from '../src/rack/model';
+import { emptyRack, entryFrom, findEntry, setSlide, shelfClear, swapShelf, fits, floorU, issues, moveEntry, needU, numbers, placeNew, rackNeeds, rackUnits, removeEntry, syncNames } from '../src/rack/model';
 import { ACCESSORIES } from '../src/rack/catalog';
 import type { DeviceNode, Doc } from '../src/model/types';
 import { blank } from './helpers';
@@ -128,6 +128,22 @@ describe('rack board', () => {
     expect(issues(r)).toEqual([]);
     placeNew(r, entryFrom(r, { acc: acc('b1') }), { u: 11 });
     expect(issues(r).map((x) => x[0])).toContain(box.id);
+  });
+
+  it('changes just the shelf board, keeping what is on it', () => {
+    const r = emptyRack();
+    const sh = entryFrom(r, { acc: acc('sh1') });
+    placeNew(r, sh, { u: 10 });
+    const box = entryFrom(r, { acc: acc('gb') });
+    placeNew(r, box, { shelf: sh.id });
+    expect(swapShelf(r, sh.id, 'shs1')).toBeNull();
+    expect([sh.u, sh.h, sh.slide, sh.contents!.map((c) => c.id)]).toEqual([10, 2, true, [box.id]]);
+    placeNew(r, entryFrom(r, { acc: acc('b1') }), { u: 12 });
+    expect(swapShelf(r, sh.id, 'sh3')).toBeNull();
+    expect([sh.u, sh.h]).toEqual([9, 3]);
+    // dropping a library shelf on a shelf swaps it too
+    expect('sel' in placeNew(r, entryFrom(r, { acc: acc('sh1') }), { shelf: sh.id })).toBe(true);
+    expect([sh.u, sh.h, sh.slide]).toEqual([9, 1, undefined]);
   });
 
   it('keeps 1U free above a slide shelf', () => {

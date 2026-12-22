@@ -34,6 +34,9 @@ import {
   rememberDims,
   removeEntry,
   setSlide,
+  shelfKeyOf,
+  swapShelf,
+  SHELF_KEYS,
   shelfClear,
   shelfLayout,
   shelfName,
@@ -561,6 +564,23 @@ function EntryPanel({ r, it, parent, onSelect }: { r: RackDoc; it: RackEntry; pa
       </Section>
       {it.kind === 'shelf' ? (
         <Section title="棚板">
+          {!it.direct && (
+            <label className="field">
+              <span>棚板の種類（載ってる機材はそのまま取り替え）</span>
+              <select value={shelfKeyOf(it)} onChange={(e) => e.target.value && editRack((x) => swapShelf(x, it.id, e.target.value))}>
+                {!shelfKeyOf(it) && <option value="">（今：{shelfName(it)}）</option>}
+                {SHELF_KEYS.map((k) => {
+                  const a = ACCESSORIES.find((x) => x.k === k)!;
+                  return (
+                    <option key={k} value={k}>
+                      {a.name}
+                      {a.slide ? '（＋上1U）' : ''}
+                    </option>
+                  );
+                })}
+              </select>
+            </label>
+          )}
           <div className="grid2">
             <NumField label="棚板の金具（U）" value={hwU(it)} min={1} onCommit={(v) => set((e) => (e.hw = Math.max(1, Math.min(e.h, Math.round(v)))))} />
             <NumField

@@ -343,6 +343,13 @@ function directOn(r: RackDoc, dev: RackEntry, it: RackEntry): RackEntry | null {
 /** どこに落としたか。 */
 export type DropTarget = { zone: Exclude<RackZone, 'rack'> } | { u: number } | { shelf: string } | { on: string } | { dev: string } | null;
 
+/** ライブラリの棚板を、置いてある棚に落としたとき：棚板だけ取り替える。 */
+function swapTo(r: RackDoc, shelfId: string, it: RackEntry): { sel: string } | { error: string } {
+  const k = ACCESSORIES.find((a) => a.kind === 'shelf' && a.name === it.name)?.k ?? '';
+  const err = swapShelf(r, shelfId, k);
+  return err ? { error: err } : { sel: shelfId };
+}
+
 /** 新しく置く。置けたら選ぶ id、置けなければ理由。 */
 export function placeNew(r: RackDoc, it: RackEntry, target: DropTarget, shelfKey?: string): { sel: string } | { error: string } {
   if (target && 'zone' in target) {
@@ -363,6 +370,7 @@ export function placeNew(r: RackDoc, it: RackEntry, target: DropTarget, shelfKey
   if (target && 'on' in target) {
     const f = findEntry(r, target.on);
     if (!f || !f.parent) return { error: '重ねる先が見つからへん' };
+    if (it.kind === 'shelf') return swapTo(r, f.parent.id, it);
     if (it.kind !== 'box') return { error: '重ねて置けるのは「置くだけ」の機材やで' };
     it.on = f.it.on || f.it.id;
     f.parent.contents!.push(it);
@@ -371,6 +379,7 @@ export function placeNew(r: RackDoc, it: RackEntry, target: DropTarget, shelfKey
   if (target && 'shelf' in target) {
     const s = r.items.find((x) => x.id === target.shelf);
     if (!s) return { error: '棚が見つからへん' };
+    if (it.kind === 'shelf') return swapTo(r, s.id, it);
     if (it.kind !== 'box') return { error: '棚の上に置けるのは「置くだけ」の機材やで' };
     s.contents!.push(it);
     return { sel: it.id };
@@ -491,6 +500,45 @@ export function nudge(r: RackDoc, id: string, d: 1 | -1): string | null {
     return null;
   }
   return 'これ以上は動かれへんで';
+}
+
+/** 棚板の種類（ライブラリの棚板）。 */
+export const SHELF_KEYS = ['sh1', 'sh2', 'sh3', 'shs1', 'shs2', 'shtx'];
+/** 今の棚板がどの種類か（金具の上を空けた棚など、どれにも当たらなければ空）。 */
+export function shelfKeyOf(sh: RackEntry): string {
+  const tx = sh.model === acc('shtx').model;
+  return (
+    SHELF_KEYS.find((k) => {
+      const p = acc(k);
+      return p.slide ? !!sh.slide && hwU(sh) === p.hw && sh.h === p.h : !sh.slide && sh.h === p.h && hwU(sh) === p.h && (k === 'shtx') === tx;
+    }) ?? ''
+  );
+}
+/**
+ * 棚板だけ取り替える：載っている機材はそのまま、棚板の種類（高さ・スライド式・奥行・厚み）だけ変える。
+ * 下の U はそのまま。上に伸びる分が埋まっていれば、今の場所にかかる範囲で下にずらして探す。
+ */
+export function swapShelf(r: RackDoc, id: string, k: string): string | null {
+  const sh = r.items.find((x) => x.id === id);
+  const p = ACCESSORIES.find((a) => a.k === k && a.kind === 'shelf');
+  if (!sh || sh.kind !== 'shelf' || sh.direct || !p) return null;
+  const h = p.h ?? 1;
+  let u = sh.u;
+  if (!fits(r, u, h, sh.id)) {
+    u = 0;
+    for (let k2 = sh.u + sh.h - 1; k2 >= 1; k2--)
+      if (fits(r, k2, h, sh.id) && k2 + h - 1 >= sh.u) {
+        u = k2;
+        break;
+      }
+  }
+  if (!u) return `${h}U分の空きがないで（上か下を空けてな）`;
+  Object.assign(sh, { u, h, hh: h * UMM, sd: p.sd ?? 350, d: p.sd ?? 350, tray: p.tray ?? 2, name: p.name, model: p.model ?? '' });
+  if (p.hw) sh.hw = p.hw;
+  else delete sh.hw;
+  if (p.slide) sh.slide = true;
+  else delete sh.slide;
+  return null;
 }
 
 /** スライド式にする・やめる：スライド式は金具の上に 1U 空ける。上が埋まっていれば理由を返す。 */
