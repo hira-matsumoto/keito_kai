@@ -58,11 +58,11 @@ export function findEntry(r: RackDoc, id: string): { it: RackEntry; parent: Rack
   return null;
 }
 
-/** 棚に入る高さ（mm）。 */
-export const shelfClear = (s: RackEntry): number => s.h * UMM - n0(s.tray, 2);
 /** 棚板の金具の高さ（U）。h は上の空きも含めた使う高さ。 */
 export const hwU = (s: RackEntry): number => Math.max(1, Math.min(s.h, Math.round(n0(s.hw, s.h))));
-export const shelfName = (s: RackEntry): string => (s.direct ? '直置き' : hwU(s) < s.h ? `${hwU(s)}U棚＋上${s.h - hwU(s)}U空け` : `${s.h}U棚`);
+/** 棚に入る高さ（mm）。スライド棚は、上に足した 1U（引き出す分のゆとり）には機材を入れない。 */
+export const shelfClear = (s: RackEntry): number => (s.slide ? hwU(s) : s.h) * UMM - n0(s.tray, 2);
+export const shelfName = (s: RackEntry): string => (s.direct ? '直置き' : s.slide ? `${hwU(s)}Uスライド棚（＋上${s.h - hwU(s)}U）` : hwU(s) < s.h ? `${hwU(s)}U棚＋上${s.h - hwU(s)}U空け` : `${s.h}U棚`);
 export const baseOf = (s: RackEntry): RackEntry[] => {
   const ids = new Set((s.contents ?? []).map((c) => c.id));
   return (s.contents ?? []).filter((c) => !c.on || !ids.has(c.on));
@@ -294,7 +294,8 @@ export function entryFrom(r: RackDoc, src: RackSource): RackEntry {
     };
   }
   const a = src.acc;
-  if (a.kind === 'shelf') return { ...base, kind: 'shelf', name: a.name, model: a.model ?? '', type: 'shelf', numbered: false, h: a.h ?? 1, w: PANEL, hh: (a.h ?? 1) * UMM, d: a.sd ?? 350, sd: a.sd ?? 350, tray: a.tray ?? 2, contents: [] };
+  if (a.kind === 'shelf')
+    return { ...base, kind: 'shelf', name: a.name, model: a.model ?? '', type: 'shelf', numbered: false, h: a.h ?? 1, w: PANEL, hh: (a.h ?? 1) * UMM, d: a.sd ?? 350, sd: a.sd ?? 350, tray: a.tray ?? 2, ...(a.hw ? { hw: a.hw } : {}), ...(a.slide ? { slide: true } : {}), contents: [] };
   if (a.kind === 'rack') return { ...base, kind: 'rack', name: a.name, model: a.model ?? '', type: a.type, numbered: !a.off, h: a.h ?? 1, w: PANEL, hh: (a.h ?? 1) * UMM, d: a.d ?? 300 };
   return { ...base, kind: 'box', name: a.name, model: a.model ?? '', type: a.type, numbered: !a.off, unk: true, h: 0, w: a.w ?? 200, hh: a.hh ?? 50, d: a.d ?? 200 };
 }
@@ -473,6 +474,22 @@ export function nudge(r: RackDoc, id: string, d: 1 | -1): string | null {
     return null;
   }
   return 'これ以上は動かれへんで';
+}
+
+/** スライド式にする・やめる：スライド式は金具の上に 1U 空ける。上が埋まっていれば理由を返す。 */
+export function setSlide(r: RackDoc, id: string, on: boolean): string | null {
+  const s = r.items.find((x) => x.id === id);
+  if (!s || s.kind !== 'shelf' || s.direct) return null;
+  const hw = hwU(s);
+  if (on) {
+    const h = Math.max(s.h, hw + 1);
+    if (h > s.h && !fits(r, s.u, h, s.id)) return `上に1U空きがないで（${s.u + s.h}Uを空けてな）`;
+    Object.assign(s, { slide: true, h, hh: h * UMM, hw });
+  } else {
+    delete s.slide;
+    Object.assign(s, { h: hw, hh: hw * UMM, hw });
+  }
+  return null;
 }
 
 /** 寸法を直したら、同じ型番の次の 1 台にも使えるよう覚えておく（系統図の機材だけ）。 */

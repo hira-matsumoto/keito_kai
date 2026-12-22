@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { boardImage } from '../src/export/exporters';
 import { drawingSVG } from '../src/rack/drawing';
-import { emptyRack, entryFrom, findEntry, fits, floorU, issues, moveEntry, needU, numbers, placeNew, rackNeeds, rackUnits, removeEntry, syncNames } from '../src/rack/model';
+import { emptyRack, entryFrom, findEntry, setSlide, shelfClear, fits, floorU, issues, moveEntry, needU, numbers, placeNew, rackNeeds, rackUnits, removeEntry, syncNames } from '../src/rack/model';
 import { ACCESSORIES } from '../src/rack/catalog';
 import type { DeviceNode, Doc } from '../src/model/types';
 import { blank } from './helpers';
@@ -116,6 +116,20 @@ describe('rack board', () => {
     }
     const svg = drawingSVG(r, { title: 't' });
     for (const c of ['①', '②', '③']) expect(svg).toContain(`Power Conditioner（${c}）`);
+  });
+
+  it('keeps 1U free above a slide shelf', () => {
+    const r = emptyRack();
+    const sh = entryFrom(r, { acc: acc('shs1') });
+    placeNew(r, sh, { u: 20 });
+    expect([sh.u, sh.h, sh.slide]).toEqual([19, 2, true]);
+    expect(shelfClear(sh)).toBeCloseTo(42.45);
+    const plain = entryFrom(r, { acc: acc('sh1') });
+    placeNew(r, plain, { u: 10 });
+    placeNew(r, entryFrom(r, { acc: acc('b1') }), { u: 11 });
+    expect(setSlide(r, plain.id, true)).toMatch(/空きがない/);
+    expect(setSlide(r, sh.id, false)).toBeNull();
+    expect(r.items.find((i) => i.id === sh.id)!.h).toBe(1);
   });
 
   it('exports the drawing as the board picture', () => {

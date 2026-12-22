@@ -33,6 +33,7 @@ import {
   rackUnits,
   rememberDims,
   removeEntry,
+  setSlide,
   shelfClear,
   shelfLayout,
   shelfName,
@@ -227,10 +228,10 @@ function LeftPanel({ needs, lost, project, onAddUnit, onAddAcc }: { needs: RackN
               }}
               onDragEnd={() => (dragging = null)}
             >
-              <SizeTag kind={a.kind} h={a.h} hh={a.hh} />
+              {a.slide ? <span className="rk-size">{a.hw}U+1</span> : <SizeTag kind={a.kind} h={a.h} hh={a.hh} />}
               <span className="rk-need-text">
                 <b>{a.name}</b>
-                <small>{a.kind === 'shelf' ? `奥行${a.sd}mm` : a.kind === 'rack' ? `奥行${a.d}mm` : `${a.w}×${a.hh}×${a.d}`}</small>
+                <small>{a.kind === 'shelf' ? (a.slide ? `奥行${a.sd}mm・上に＋1U（引き出し用）` : `奥行${a.sd}mm`) : a.kind === 'rack' ? `奥行${a.d}mm` : `${a.w}×${a.hh}×${a.d}`}</small>
               </span>
               <button className="mini" aria-label={`${a.name}を入れる`} onClick={() => onAddAcc(a)}>
                 ＋
@@ -425,7 +426,7 @@ function RackEditor({ r, sel, onSelect, place }: { r: RackDoc; sel: string | nul
                     <>
                       <span className="hwl" style={{ bottom: hwU(it) * RH - 1 }} />
                       <span className="hwt" style={{ bottom: hwU(it) * RH + 2 }}>
-                        ↑ {hwU(it)}U棚、上{it.h - hwU(it)}U 空け
+                        ↑ {it.slide ? `${hwU(it)}Uスライド棚、上${it.h - hwU(it)}U はスライド用` : `${hwU(it)}U棚、上${it.h - hwU(it)}U 空け`}
                       </span>
                     </>
                   )}
@@ -591,6 +592,11 @@ function EntryPanel({ r, it, parent, onSelect }: { r: RackDoc; it: RackEntry; pa
           <p className="hint">
             入る高さは約{Math.floor(shelfClear(it))}mm、横幅は約{INNER}mm（今 {Math.round(usedW(it))}mm 使用）。
           </p>
+          {!it.direct && (
+            <label className="check">
+              <input type="checkbox" checked={!!it.slide} onChange={(e) => editRack((x) => setSlide(x, it.id, e.target.checked))} /> スライド式（引き出す分、上に＋1U 空ける）
+            </label>
+          )}
           <label className="check">
             <input type="checkbox" checked={it.numbered} onChange={(e) => set((x) => (x.numbered = e.target.checked))} /> 棚板そのものにも番号を付けて機器表に載せる
           </label>

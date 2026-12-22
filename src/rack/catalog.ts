@@ -94,6 +94,9 @@ export interface Accessory {
   d?: number;
   sd?: number;
   tray?: number;
+  /** 棚板の金具の高さ（U）と、スライド式か（金具の上に 1U 空ける）。 */
+  hw?: number;
+  slide?: boolean;
   type: RackDrawType;
   /** 番号を付けない（機器表に載せない）。 */
   off?: boolean;
@@ -104,6 +107,8 @@ export const ACCESSORIES: Accessory[] = [
   { k: 'sh1', group: '棚板・ラックスタンド', kind: 'shelf', name: '1U 棚板', h: 1, sd: 350, tray: 2, type: 'shelf' },
   { k: 'sh2', group: '棚板・ラックスタンド', kind: 'shelf', name: '2U 棚板', h: 2, sd: 350, tray: 2, type: 'shelf' },
   { k: 'sh3', group: '棚板・ラックスタンド', kind: 'shelf', name: '3U 棚板', h: 3, sd: 350, tray: 2, type: 'shelf' },
+  { k: 'shs1', group: '棚板・ラックスタンド', kind: 'shelf', name: '1U スライド棚', h: 2, hw: 1, slide: true, sd: 350, tray: 2, type: 'shelf' },
+  { k: 'shs2', group: '棚板・ラックスタンド', kind: 'shelf', name: '2U スライド棚', h: 3, hw: 2, slide: true, sd: 350, tray: 2, type: 'shelf' },
   { k: 'shtx', group: '棚板・ラックスタンド', kind: 'shelf', name: 'Teranex Mini Rack Shelf（1U・1/3幅×3）', model: 'Blackmagic Teranex Mini Rack Shelf', h: 1, sd: 213, tray: 0, type: 'shelf' },
   { k: 'b1', group: 'パネル類', kind: 'rack', name: '1U ブランクパネル', h: 1, d: 10, type: 'blank', off: true },
   { k: 'b2', group: 'パネル類', kind: 'rack', name: '2U ブランクパネル', h: 2, d: 10, type: 'blank', off: true },

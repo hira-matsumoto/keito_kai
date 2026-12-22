@@ -53,6 +53,8 @@ export interface RackEntry {
   sd?: number;
   tray?: number;
   hw?: number;
+  /** スライド式の棚板：引き出す分のゆとりとして、金具の上に 1U 空ける（h = hw + 1）。その 1U には機材を入れない。 */
+  slide?: boolean;
   /** 板なしで、ラックに付けた機材（この id）の上にじかに置いている。 */
   direct?: string;
   /** 棚板に載っている機材。 */

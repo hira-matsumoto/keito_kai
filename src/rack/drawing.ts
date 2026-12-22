@@ -320,6 +320,11 @@ export function drawingSVG(r: RackDoc, meta: DrawingMeta, prefix = 'rd'): string
           o.push(SCR(X(pad + 8.75), sy, s), SCR(X(W - pad - 8.75), sy, s));
         }
         if (sideOn) o.push(R(XS(RF), by, n0(it.sd, 350) * s, tr), R(XS(RF) - 2, yb - eh, 2, eh));
+        if (it.slide) {
+          // スライド棚：左右の耳の外側に取っ手、側面図にスライドレール（点線）。
+          for (const ex of [X(pad) - 4 * s, X(W - pad) - 2 * s]) o.push(R(ex - 4 * s, yb - eh * 0.85, 6 * s, eh * 0.7, 'rx="1.2"'));
+          if (sideOn) o.push(L(XS(RF), by - 1.5, XS(RF + n0(it.sd, 350)), by - 1.5, 'stroke-dasharray="3 2" stroke-width="0.5"'));
+        }
       }
       if (it.numbered && nums[it.id]) calls.push({ n: nums[it.id], y: by, xf: X(W - pad) + 1, xs: sideOn ? XS(RF) : null });
       // 段の中身はまとめて 1 本の引き出し線：一番右の機材の右端を指す。
